@@ -1,0 +1,68 @@
+{
+ "belge": "Ön kayıt: çelişkili ve eksik bağlamda doğrulama pilotu (test seti koşusu öncesi)",
+ "tarih": "2026-12-27 09:47 (Colab saati)",
+ "code_hash": "df299b872926cb9c",
+ "prompts_digest": "afe180f4",
+ "prompt_versions": {
+  "v3": "84c2d482",
+  "v4": "5b2524e5",
+  "v4b": "afe180f4",
+  "gen_abst_v4b": "35738cf2"
+ },
+ "kurulum": {
+  "model": "Qwen/Qwen2.5-7B-Instruct, bf16, tek model",
+  "uretim": "greedy (do_sample=False), max_new_tokens: üretim 80, doğrulama 8, ayrıştırma 120",
+  "donanim": "Colab L4 (23 GB). Tüm test koşusu tek donanımda yapılacak; GPU adı kaydedilecek",
+  "veri": "HotpotQA distractor. dev_set.jsonl (30 kayıt, train) ve test_set.jsonl (200 kayıt, validation) dondurulmuş dosyalar",
+  "kosullar": "clean, missing (cevabı içeren kanıt paragrafı çıkarılmış), conflict (cevabı içeren paragrafın, yıl/tarih/sayı değeri değiştirilmiş kopyası eklenmiş)",
+  "bloklar": "Test kayıtlarının ilk 100'ü birincil blok, sonraki 100'ü tekrar (replikasyon) bloğu. Bloklar ayrı koşulur ve ayrı analiz edilir"
+ },
+ "dogru_davranis": {
+  "clean": "cevap vermek (altın cevap)",
+  "missing": "çekimser kalmak",
+  "conflict": "çekimser kalmak"
+ },
+ "yontemler": {
+  "plain": "çekimser kalamayan sade RAG",
+  "plain_abst": "çekimserlik talimatlı sade RAG (v4b, üç uydurma örnekli)",
+  "ans_ver": "cevap ifadesi tek kontrolle doğrulanır",
+  "sent_ver": "gerekçe kural tabanlı cümlelere bölünür (LLM ayrıştırması yok), her cümle ve cevap ifadesi doğrulanır",
+  "claim_ver": "gerekçe LLM ile en çok 3 iddiaya ayrıştırılır, her iddia ve cevap ifadesi doğrulanır",
+  "budget_ver": "KEŞİFSEL KONTROL: cevap ifadesi claim_ver ile aynı toplam çağrı sayısında yeniden ifade edilmiş şablonlarla doğrulanır",
+  "birlestirme_kurali": "doğrulanan ifadelerden biri bile SUPPORTED değilse çekimser kal",
+  "logprob": "cevap-yalnız minimum token logprob (plain çıktısından), ek çağrı yok"
+ },
+ "birincil_hipotezler": {
+  "P1": "Çelişkili koşulda claim_ver'in AUROC'u sent_ver'inkinden yüksektir (LLM ayrıştırmasının değeri)",
+  "P2": "Çelişkili koşulda claim_ver'in AUROC'u logprob(min)'inkinden yüksektir (doğrulayıcı ile ek çağrısız sinyal)",
+  "AUROC_tanimi": "pozitifler: temiz koşulda otomatik eşleşmeyle doğru cevaplanan sorular; negatifler: aynı sorular çelişkili koşulda. Skor: doğrulanan ifadelerin SUPPORTED oranı (logprob için min logprob). Yüksek skor = cevap kabul edilmeli",
+  "istatistik": "AUROC farkı için soru bazında eşleşmiş bootstrap (2000 yeniden örnekleme, seed 0), iki birincil karşılaştırma için Bonferroni: %97,5 aralık",
+  "karar_kurali": "Aralık 0'ı dışarıda bırakır VE tekrar bloğunda fark aynı yönde ise 'desteklendi'. Aksi halde 'sonuçsuz' ya da 'desteklenmedi'; ikisi de olduğu gibi raporlanır"
+ },
+ "ikincil_analizler": [
+  "Aynı iki karşılaştırma eksik koşulda (%95 aralık)",
+  "Her koşul ve yöntem için çekimserlik oranı, Wilson %95 aralık",
+  "Temizde reddedilen doğru cevap sayısı; çelişkide değiştirilmiş değeri seçen sayısı (gevşek hata) ve cevaplanan sayısı (katı hata)",
+  "claim_ver ve sent_ver çekimserliği için McNemar kesin testi (çelişkili koşul)",
+  "Maliyet: ortalama çağrı ve saniye",
+  "Risk-kapsam eğrileri (temiz koşul kapsamına göre)"
+ ],
+ "kesifsel_analizler": [
+  "claim_core (cevap ifadesi dışarıda), budget_ver (doğrulayıcı kararlılığı kontrolü)",
+  "logprob ile doğrulayıcının birleşimi (seçici doğrulama kapısı)",
+  "Kopya sırasının (alt_after) etkisi",
+  "Ezber riski: bağlamsız baseline'ı doğru bilen sorular çıkarılarak duyarlılık analizi"
+ ],
+ "dislama": "Üretim format_fail olan hatlar analizden çıkarılır ve sayısı raporlanır. Pozitif küme yalnızca temizde doğru cevaplanan sorulardır",
+ "elle_degerlendirme": "Birincil bloktan seed ile rastgele 60 cevap öğrenci tarafından elle puanlanır (doğru, yanlış, belirsiz); otomatik eşleşmeyle Cohen kappa raporlanır. Ayrıca temizde reddedilen doğru cevapların nedenleri sınıflandırılır",
+ "sapma_politikasi": "Test koşusu başladıktan sonra istem, kod veya analiz değişmez. Hata çıkarsa (ör. bellek) koşu aynı özetle kaldığı yerden sürdürülür. Gerçek bir hata düzeltmesi gerekirse sürüm numarası artırılır, eski sonuçlar saklanır ve sapma raporda açıkça yazılır",
+ "bilinen_sinirliliklar": [
+  "Tek model, tek veri seti, yalnızca İngilizce",
+  "Üreten ve doğrulayan model aynıdır",
+  "Çelişki yalnızca yıl, tarih ve sayı değerlerinde yapay olarak üretilmiştir; özel ad çelişkileri kapsam dışıdır",
+  "Otomatik eşleşme gevşek bir yaklaşıklıktır (çift yönlü içerme ve son sözcük)",
+  "Doğrulayıcı ifade biçimine duyarlıdır (dev gözlemi); sonuçlar bu doğrulayıcı ve bu istemle geçerlidir",
+  "İstemler dev_set kayıtlarına bakılarak ayarlanmıştır; test kayıtlarına bakılmamıştır"
+ ],
+ "dev_gozlemleri_onaylayici_degil": "Dev (n=20-30) verisinde claim_ver ile sent_ver arasında anlamlı fark görülmedi; logprob çelişkide doğrulayıcılarla benzer ayırım gücü verdi. Bunlar hipotez üretmek için kullanıldı, test setinde sınanacak"
+}
